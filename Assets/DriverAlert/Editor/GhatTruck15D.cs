@@ -1,0 +1,23 @@
+using UnityEngine;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using System.Collections.Generic;
+namespace DriverAlert.EditorTools {
+ public static class GhatTruck15D {
+ const string Root="Stage15D_TruckVisual", Folder="Assets/DriverAlert/Stage15DMaterials";
+ static readonly string[] Old={"CargoBox","Cab","Windshield","Wheel","Headlight"};
+ static Transform Truck(){var g=GameObject.Find("OncomingTruck");return g?g.transform:null;}
+ static Material Mat(string name,Color c){if(!AssetDatabase.IsValidFolder(Folder))AssetDatabase.CreateFolder("Assets/DriverAlert","Stage15DMaterials");string path=Folder+"/"+name+".mat";var m=AssetDatabase.LoadAssetAtPath<Material>(path);if(m)return m;var shader=Shader.Find("Universal Render Pipeline/Lit");if(!shader)shader=Shader.Find("Standard");m=new Material(shader);m.color=c;AssetDatabase.CreateAsset(m,path);return m;}
+ static GameObject Shape(Transform p,string n,Vector3 pos,Vector3 scale,Material m,PrimitiveType type=PrimitiveType.Cube){var g=GameObject.CreatePrimitive(type);g.name=n;g.transform.SetParent(p,false);g.transform.localPosition=pos;g.transform.localScale=scale;Object.DestroyImmediate(g.GetComponent<Collider>());g.GetComponent<Renderer>().sharedMaterial=m;return g;}
+ static void Box(Transform p,string n,float x,float y,float z,float a,float b,float c,Material m){Shape(p,n,new Vector3(x,y,z),new Vector3(a,b,c),m);}
+ static void Legacy(Transform t,bool enabled){foreach(Transform child in t)if(System.Array.IndexOf(Old,child.name)>=0)foreach(var r in child.GetComponentsInChildren<Renderer>(true)){Undo.RecordObject(r,"Truck visuals");r.enabled=enabled;}}
+ [MenuItem("DriverAlert/Stage 15D/Remove Truck Visual")]
+ static void Remove(){var t=Truck();if(!t)return;var old=t.Find(Root);if(!old)return;Undo.DestroyObjectImmediate(old.gameObject);Legacy(t,true);EditorSceneManager.MarkSceneDirty(t.gameObject.scene);}
+ [MenuItem("DriverAlert/Stage 15D/Apply Truck Visual")]
+ static void Apply(){if(EditorApplication.isPlayingOrWillChangePlaymode)return;var t=Truck();if(!t){Debug.LogError("OncomingTruck not found");return;}Remove();var g=new GameObject(Root);Undo.RegisterCreatedObjectUndo(g,"Truck visual");g.transform.SetParent(t,false);var p=g.transform;
+ var paint=Mat("CabOrange",new Color(.75f,.25f,.07f));var cargo=Mat("CargoOchre",new Color(.48f,.24f,.09f));var tarp=Mat("Tarp",new Color(.19f,.27f,.18f));var dark=Mat("Chassis",new Color(.08f,.08f,.08f));var glass=Mat("Glass",new Color(.13f,.24f,.29f));var metal=Mat("Metal",new Color(.55f,.57f,.59f));var white=Mat("Lamp",new Color(.95f,.92f,.75f));var red=Mat("Tail",new Color(.8f,.04f,.03f));var yellow=Mat("Plate",new Color(.95f,.75f,.08f));
+ Box(p,"Chassis",0,.65f,0,2.15f,.35f,7.7f,dark);Box(p,"Cargo",0,1.65f,-1.2f,2.38f,1.8f,5.45f,cargo);Box(p,"CoveredLoad",0,2.67f,-1.2f,2.38f,.55f,5.45f,tarp);Box(p,"Cab",0,1.52f,2.72f,2.36f,2.25f,2.35f,paint);Box(p,"Roof",0,2.72f,2.72f,2.42f,.17f,2.4f,paint);Box(p,"Windshield",0,2.12f,3.91f,2.05f,.72f,.035f,glass);Box(p,"Divider",0,2.12f,3.94f,.065f,.73f,.035f,paint);Box(p,"Grille",0,1.18f,3.92f,1.45f,.5f,.07f,dark);for(int i=0;i<5;i++)Box(p,"GrilleSlat",0,1.0f+i*.085f,3.97f,1.4f,.035f,.025f,metal);Box(p,"Bumper",0,.65f,3.91f,2.45f,.23f,.15f,metal);Box(p,"FrontPlate",0,.65f,3.995f,.48f,.15f,.01f,yellow);Box(p,"RearBumper",0,.65f,-3.9f,2.4f,.22f,.14f,metal);Box(p,"RearPlate",0,.65f,-3.98f,.48f,.15f,.01f,yellow);
+ var wheels=new List<Transform>();foreach(float s in new[]{-1f,1f}){Box(p,"SideWindow",s*1.19f,2.12f,2.95f,.025f,.66f,1.35f,glass);Box(p,"Mirror",s*1.21f,2.05f,3.65f,.07f,.35f,.22f,dark);Box(p,"Headlight",s*.91f,1.12f,3.94f,.36f,.3f,.07f,white);Box(p,"TailLight",s*.92f,.85f,-3.96f,.32f,.22f,.06f,red);Box(p,"CargoStripe",s*1.2f,1.12f,-1.2f,.025f,.12f,5.4f,yellow);for(int i=0;i<7;i++)Box(p,"CargoRib",s*1.2f,1.7f,-3.6f+i*.8f,.04f,1.65f,.075f,metal);foreach(float z in new[]{2.65f,-1.6f,-2.85f}){var pivot=new GameObject("WheelPivot").transform;pivot.SetParent(p,false);pivot.localPosition=new Vector3(s*1.04f,.48f,z);var wheel=Shape(pivot,"Tire",Vector3.zero,new Vector3(.96f,.19f,.96f),dark,PrimitiveType.Cylinder);wheel.transform.localRotation=Quaternion.Euler(0,0,90);var hub=Shape(pivot,"Hub",new Vector3(s*.195f,0,0),new Vector3(.48f,.025f,.48f),metal,PrimitiveType.Cylinder);hub.transform.localRotation=Quaternion.Euler(0,0,90);Box(pivot,"HubMark",s*.22f,.13f,0,.02f,.12f,.055f,dark);wheels.Add(pivot);}}
+ var spin=g.AddComponent<TruckWheels15D>();spin.truck=t;spin.wheels=wheels.ToArray();Legacy(t,false);AssetDatabase.SaveAssets();EditorSceneManager.MarkSceneDirty(t.gameObject.scene);Debug.Log("[DriverAlert] STAGE15D_TRUCK_SUCCESS: visual truck added; existing physics retained. Save scene.");}
+ }
+}

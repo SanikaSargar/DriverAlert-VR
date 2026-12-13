@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3fe4ea303c1d64718812db1f722bd063, type: 3}
+  m_Name: RiskConfig
+  m_EditorClassIdentifier: Assembly-CSharp::DriverAlert.RiskConfig
+  horizonSeconds: 30
+  redTimeToClosest: 6
+  redSeparation: 10
+  yellowTimeToClosest: 15
+  yellowSeparation: 25
+  proximityYellowMeters: 40
+  proximityRedMeters: 15
+  footprintMargin: 0.15
+  lateralDeadband: 0.2
+  deEscalateHoldSeconds: 0.5
+  crashThresholdG: 3
+  crashMinSpeedKmh: 15
+  sosCountdownSeconds: 10

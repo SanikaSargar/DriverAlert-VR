@@ -1,0 +1,27 @@
+#if UNITY_EDITOR
+using UnityEngine;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine.Rendering;
+using System.Collections.Generic;
+namespace DriverAlert.EditorTools {
+public static class GhatEnvironment15E {
+ const string Root="Stage15E_Environment", Folder="Assets/DriverAlert/Generated/Stage15E";
+ static Material Mat(string name,Material basis,Color color){var p=Folder+"/"+name+".mat";var m=AssetDatabase.LoadAssetAtPath<Material>(p);if(!m){m=new Material(basis);AssetDatabase.CreateAsset(m,p);}m.color=color;if(m.HasProperty("_Smoothness"))m.SetFloat("_Smoothness",.05f);EditorUtility.SetDirty(m);return m;}
+ static void Shape(Transform parent,string name,PrimitiveType type,Vector3 pos,Vector3 scale,Material mat,Quaternion rotation){var g=GameObject.CreatePrimitive(type);g.name=name;g.transform.SetParent(parent,false);g.transform.SetPositionAndRotation(pos,rotation);g.transform.localScale=scale;Object.DestroyImmediate(g.GetComponent<Collider>());var r=g.GetComponent<Renderer>();r.sharedMaterial=mat;r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;g.isStatic=true;}
+ static float Dist(Vector3 p,List<Vector3> path){float best=float.MaxValue;for(int i=1;i<path.Count;i++){var a=path[i-1];var v=path[i]-a;var d=p-a;d.y=0;v.y=0;best=Mathf.Min(best,(d-v*Mathf.Clamp01(Vector3.Dot(d,v)/Mathf.Max(.001f,v.sqrMagnitude))).magnitude);}return best;}
+ [MenuItem("DriverAlert/Stage 15E/Apply Environmental Enhancement")]
+ public static void Apply(){if(EditorApplication.isPlayingOrWillChangePlaymode)return;var root=GameObject.Find("GhatScenario");var path=root?root.transform.Find("RoadPath"):null;var scenery=root?root.transform.Find("RoadsideScenery"):null;if(!path||path.childCount<3||!scenery){Debug.LogError("Open existing GhatRoad scene first.");return;}var basis=AssetDatabase.LoadAssetAtPath<Material>("Assets/DriverAlert/Generated/TreeLeaves.mat");if(!basis){Debug.LogError("TreeLeaves material missing.");return;}
+ if(!AssetDatabase.IsValidFolder(Folder))AssetDatabase.CreateFolder("Assets/DriverAlert/Generated","Stage15E");var old=root.transform.Find(Root);if(old)Undo.DestroyObjectImmediate(old.gameObject);var go=new GameObject(Root);Undo.RegisterCreatedObjectUndo(go,"Environment enhancement");go.transform.SetParent(root.transform,false);
+ var bark=Mat("Bark",basis,new Color(.29f,.20f,.12f));var rock=Mat("Rock",basis,new Color(.38f,.35f,.29f));var leaves=new[]{Mat("LeafDark",basis,new Color(.14f,.29f,.10f)),Mat("LeafMid",basis,new Color(.25f,.40f,.13f)),Mat("LeafLight",basis,new Color(.34f,.46f,.19f))};var rng=new System.Random(155);var pts=new List<Vector3>();foreach(Transform p in path)pts.Add(p.position);
+ // Existing tree locations are safe; retain original objects and only hide their renderers.
+ foreach(Transform t in scenery){if(t.name!="TreeTrunk"&&t.name!="TreeCrown")continue;var r=t.GetComponent<Renderer>();if(r){Undo.RecordObject(r,"Hide old tree visual");r.enabled=false;}if(t.name!="TreeTrunk")continue;var p=t.position;p.y=0;float h=3.5f+(float)rng.NextDouble()*2f;if(Dist(p,pts)<8f)continue;Shape(go.transform,"Trunk",PrimitiveType.Cylinder,p+Vector3.up*h*.35f,new Vector3(.28f,h*.35f,.28f),bark,Quaternion.identity);for(int j=0;j<3;j++){float angle=j*2.094f;var offset=new Vector3(Mathf.Cos(angle)*.65f,h*.72f+j*.3f,Mathf.Sin(angle)*.65f);Shape(go.transform,"Canopy",PrimitiveType.Sphere,p+offset,new Vector3(2.1f,2.2f,2.1f),leaves[rng.Next(3)],Quaternion.identity);}}
+ float next=0, distance=0;for(int i=1;i<pts.Count;i++){distance+=Vector3.Distance(pts[i-1],pts[i]);if(distance<next)continue;next=distance+9f;var f=(pts[i]-pts[i-1]).normalized;if(f.sqrMagnitude<.1f)continue;var right=Vector3.Cross(Vector3.up,f);var p=pts[i]+right*(7f+(float)rng.NextDouble()*3f);p.y=0;if(Dist(p,pts)<6.8f)continue;float s=.7f+(float)rng.NextDouble()*.6f;Shape(go.transform,"Shrub",PrimitiveType.Sphere,p+Vector3.up*.35f,new Vector3(s*1.5f,s,s),leaves[rng.Next(3)],Quaternion.identity);if(i%3==0)Shape(go.transform,"Boulder",PrimitiveType.Cube,p+right*1.8f+Vector3.up*.25f,new Vector3(.8f,.65f,1.1f),rock,Quaternion.Euler(12,rng.Next(360),17));}
+ // Keep existing fog density and sun direction to preserve scenario visibility. Only tint ambient fog and sun.
+ RenderSettings.fogColor=new Color(.70f,.76f,.79f);var sun=root.transform.Find("Sun");if(sun){var l=sun.GetComponent<Light>();if(l){Undo.RecordObject(l,"Daylight tint");l.color=new Color(1f,.96f,.89f);}}
+ AssetDatabase.SaveAssets();EditorSceneManager.MarkSceneDirty(root.scene);Debug.Log("[DriverAlert] STAGE15E_ENVIRONMENT_SUCCESS: visual vegetation and daylight tint applied. Save scene.");}
+ [MenuItem("DriverAlert/Stage 15E/Remove Environmental Enhancement")]
+ public static void Remove(){if(EditorApplication.isPlayingOrWillChangePlaymode)return;var root=GameObject.Find("GhatScenario");if(!root)return;var old=root.transform.Find(Root);if(!old)return;Undo.DestroyObjectImmediate(old.gameObject);var scenery=root.transform.Find("RoadsideScenery");if(scenery)foreach(Transform t in scenery){if(t.name!="TreeTrunk"&&t.name!="TreeCrown")continue;var r=t.GetComponent<Renderer>();if(r){Undo.RecordObject(r,"Restore tree");r.enabled=true;}}RenderSettings.fogColor=new Color(.72f,.74f,.77f);var sun=root.transform.Find("Sun");if(sun){var l=sun.GetComponent<Light>();if(l){Undo.RecordObject(l,"Restore daylight");l.color=Color.white;}}EditorSceneManager.MarkSceneDirty(root.scene);}
+}
+}
+#endif
